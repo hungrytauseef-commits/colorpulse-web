@@ -156,14 +156,15 @@
 
     // TODO: अपना वही Firebase Config यहाँ पेस्ट करें जो index.html में डाला है
     const firebaseConfig = {
-      apiKey: "YOUR_API_KEY",
-      authDomain: "YOUR_PROJECT.firebaseapp.com",
-      databaseURL: "https://YOUR_PROJECT-default-rtdb.firebaseio.com",
-      projectId: "YOUR_PROJECT",
-      storageBucket: "YOUR_PROJECT.appspot.com",
-      messagingSenderId: "000000000000",
-      appId: "1:000000000000:web:000000000000"
-    };
+  apiKey: "AIzaSyDfk_bvFKQT7xfZFwp4HCGzfDofgRqZgo0",
+  authDomain: "hungry-7ad80.firebaseapp.com",
+  databaseURL: "https://hungry-7ad80-default-rtdb.firebaseio.com",
+  projectId: "hungry-7ad80",
+  storageBucket: "hungry-7ad80.firebasestorage.app",
+  messagingSenderId: "928870811052",
+  appId: "1:928870811052:web:c9caa75931bada2dcc6609",
+  measurementId: "G-G94XXQ7RB7"
+};
 
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
