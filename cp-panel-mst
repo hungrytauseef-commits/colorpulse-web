@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ColorPulse USDT — Admin Control Panel</title>
+  <style>
+    :root {
+      --bg: #090d16;
+      --card: #131b2e;
+      --border: rgba(255, 255, 255, 0.08);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --green: #10b981;
+      --violet: #8b5cf6;
+      --red: #ef4444;
+      --bnb: #f3ba2f;
+      --accent: #38bdf8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); max-width: 880px; margin: 0 auto; padding: 18px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 18px; margin-bottom: 16px; }
+    .row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 14px; }
+    .stat { background: #0f172a; padding: 14px; border-radius: 10px; border-left: 4px solid var(--accent); }
+    .stat-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+    .stat-val { font-size: 22px; font-weight: 800; margin-top: 4px; }
+
+    button { background: var(--accent); color: #090d16; border: none; padding: 9px 14px; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 12px; }
+    button.approve { background: var(--green); color: #fff; }
+    button.danger { background: var(--red); color: #fff; }
+    button.ghost { background: #1e293b; color: #fff; border: 1px solid var(--border); }
+
+    input, select { background: #0f172a; border: 1px solid #334155; color: #fff; padding: 10px 12px; border-radius: 8px; font-size: 13px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 12px; }
+    th { text-align: left; color: var(--muted); padding: 10px 6px; border-bottom: 1px solid var(--border); font-size: 12px; }
+    td { padding: 10px 6px; border-bottom: 1px solid rgba(255,255,255,0.05); }
+    a { color: var(--bnb); text-decoration: none; font-weight: 600; }
+    .badge-live { padding: 4px 10px; border-radius: 99px; font-size: 11px; font-weight: 700; background: rgba(16, 185, 129, 0.15); color: var(--green); border: 1px solid rgba(16, 185, 129, 0.35); }
+    .toast { position: fixed; top: 16px; right: 16px; background: #1e293b; border: 1px solid var(--accent); padding: 10px 16px; border-radius: 10px; font-size: 13px; font-weight: 600; display: none; z-index: 100; }
+    @media (max-width: 600px) { .grid-3 { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+
+  <div id="toast" class="toast"></div>
+
+  <!-- ADMIN LOGIN -->
+  <div id="adminLoginBox" class="card" style="max-width: 400px; margin: 60px auto;">
+    <h2 style="margin-bottom: 6px;">Admin Login</h2>
+    <p style="font-size: 12px; color: var(--muted); margin-bottom: 14px;">केवल अधिकृत एडमिन ईमेल से लॉगिन करें</p>
+    <input type="email" id="admEmail" placeholder="Admin Email" style="width: 100%; margin-bottom: 10px;" />
+    <input type="password" id="admPass" placeholder="Password" style="width: 100%; margin-bottom: 12px;" />
+    <button onclick="adminLogin()" style="width: 100%; padding: 12px;">डैशबोर्ड खोलें</button>
+  </div>
+
+  <!-- ADMIN DASHBOARD -->
+  <div id="adminDashboard" style="display: none;">
+    <div class="card row">
+      <div>
+        <h2 style="font-size: 20px;">ColorPulse USDT — Admin Dashboard</h2>
+        <div style="font-size: 12px; color: var(--muted); margin-top: 4px;">
+          24x7 Render.com सर्वर सिंक • Admin UID: <span id="adminUidLabel">---</span>
+        </div>
+      </div>
+      <div style="display: flex; gap: 8px; align-items: center;">
+        <span class="badge-live">● LIVE SYNC</span>
+        <button class="danger" onclick="adminLogout()">लॉगआउट</button>
+      </div>
+    </div>
+
+    <!-- Live Round & Pool Exposure -->
+    <div class="card">
+      <div class="row">
+        <div>
+          <span style="font-size: 12px; color: var(--muted);">लाइव पीरियड:</span>
+          <b id="admPeriod" style="font-size: 16px; margin-left: 4px;">लोड हो रहा है...</b>
+        </div>
+        <div>
+          <span style="font-size: 12px; color: var(--muted);">शेष समय:</span>
+          <b id="admTimer" style="color: var(--accent); font-size: 20px; margin-left: 4px;">--s</b>
+        </div>
+      </div>
+
+      <div class="grid-3">
+        <div class="stat" style="border-color: var(--green);">
+          <div class="stat-label">GREEN POOL EXPOSURE</div>
+          <div class="stat-val">$<span id="poolGreen">0.00</span></div>
+        </div>
+        <div class="stat" style="border-color: var(--violet);">
+          <div class="stat-label">VIOLET POOL EXPOSURE</div>
+          <div class="stat-val">$<span id="poolViolet">0.00</span></div>
+        </div>
+        <div class="stat" style="border-color: var(--red);">
+          <div class="stat-label">RED POOL EXPOSURE</div>
+          <div class="stat-val">$<span id="poolRed">0.00</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Server Result Mode Control -->
+    <div class="card">
+      <h3 style="font-size: 16px; margin-bottom: 10px;">रिजल्ट कंट्रोल मोड (Render Server Sync)</h3>
+      <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
+        <select id="resultMode" onchange="toggleNumInput()">
+          <option value="AUTO">Auto (सामान्य रैंडम 0–9)</option>
+          <option value="LEAST">Auto (सबसे कम पेआउट वाला नंबर)</option>
+          <option value="MANUAL">Manual (अपनी मर्जी का नंबर चुनें)</option>
+        </select>
+        <input type="number" id="forcedNumber" min="0" max="9" placeholder="0 - 9" style="width: 90px; display: none;" />
+        <button onclick="saveOverride()">सर्वर पर लागू करें</button>
+        <span id="overrideNote" style="font-size: 13px; color: var(--bnb); font-weight: 600;">वर्तमान मोड: लोड हो रहा है...</span>
+      </div>
+    </div>
+
+    <!-- Pending USDT Deposit & Withdraw Queue -->
+    <div class="card">
+      <div class="row">
+        <h3 style="font-size: 16px;">पेंडिंग USDT (BEP20) रिक्वेस्ट</h3>
+        <span style="font-size: 11px; color: var(--muted);">Valid डिपॉजिट सर्वर द्वारा ऑटो-वेरिफाई हो जाते हैं</span>
+      </div>
+      <div style="overflow-x: auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>यूजर (Email)</th>
+              <th>प्रकार</th>
+              <th>राशि</th>
+              <th>TxHash / BEP20 एड्रेस</th>
+              <th>एक्शन</th>
+            </tr>
+          </thead>
+          <tbody id="pendingTxBody">
+            <tr><td colspan="5" style="color: var(--muted);">कोई पेंडिंग रिक्वेस्ट नहीं है</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Manual Wallet Adjustment -->
+    <div class="card">
+      <h3 style="font-size: 16px; margin-bottom: 10px;">मैन्युअल यूजर बैलेंस एडजस्टमेंट</h3>
+      <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+        <input type="text" id="targetUid" placeholder="User UID पेस्ट करें" style="flex: 1; min-width: 200px;" />
+        <input type="number" step="0.01" id="adjAmount" placeholder="USDT राशि" style="width: 130px;" />
+        <button class="approve" onclick="adjustUserBalance(1)">+ जोड़ें (Credit)</button>
+        <button class="danger" onclick="adjustUserBalance(-1)">- घटाएं (Debit)</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
+    import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
+    import { getDatabase, ref, onValue, set, update, runTransaction } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-database.js";
+
+    // TODO: अपना वही Firebase Config यहाँ पेस्ट करें जो index.html में डाला है
+    const firebaseConfig = {
+      apiKey: "YOUR_API_KEY",
+      authDomain: "YOUR_PROJECT.firebaseapp.com",
+      databaseURL: "https://YOUR_PROJECT-default-rtdb.firebaseio.com",
+      projectId: "YOUR_PROJECT",
+      storageBucket: "YOUR_PROJECT.appspot.com",
+      messagingSenderId: "000000000000",
+      appId: "1:000000000000:web:000000000000"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getDatabase(app);
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.style.display = "block";
+      setTimeout(() => (t.style.display = "none"), 2800);
+    }
+
+    window.adminLogin = async () => {
+      const email = document.getElementById("admEmail").value.trim();
+      const pass = document.getElementById("admPass").value.trim();
+      try {
+        await signInWithEmailAndPassword(auth, email, pass);
+      } catch (err) {
+        showToast("Login Failed: " + err.message);
+      }
+    };
+
+    window.adminLogout = () => signOut(auth);
+
+    onAuthStateChanged(auth, (user) => {
+      if (user) {
+        document.getElementById("adminLoginBox").style.display = "none";
+        document.getElementById("adminDashboard").style.display = "block";
+        document.getElementById("adminUidLabel").textContent = user.uid;
+        initAdminDashboard();
+      } else {
+        document.getElementById("adminLoginBox").style.display = "block";
+        document.getElementById("adminDashboard").style.display = "none";
+      }
+    });
+
+    function initAdminDashboard() {
+      let roundEndTime = 0;
+      let watchedPeriod = null;
+
+      onValue(ref(db, "game/current"), (snap) => {
+        if (!snap.exists()) return;
+        const data = snap.val();
+        roundEndTime = data.endTime;
+        document.getElementById("admPeriod").textContent = data.periodId;
+
+        if (watchedPeriod !== data.periodId) {
+          watchedPeriod = data.periodId;
+          onValue(ref(db, `bets/${data.periodId}`), (bSnap) => {
+            const bets = bSnap.val() || {};
+            let g = 0, v = 0, r = 0;
+            Object.values(bets).forEach((b) => {
+              if (b.val === "GREEN") g += Number(b.amount || 0);
+              if (b.val === "VIOLET") v += Number(b.amount || 0);
+              if (b.val === "RED") r += Number(b.amount || 0);
+            });
+            document.getElementById("poolGreen").textContent = g.toFixed(2);
+            document.getElementById("poolViolet").textContent = v.toFixed(2);
+            document.getElementById("poolRed").textContent = r.toFixed(2);
+          });
+        }
+      });
+
+      setInterval(() => {
+        if (!roundEndTime) return;
+        const left = Math.max(0, Math.ceil((roundEndTime - Date.now()) / 1000));
+        document.getElementById("admTimer").textContent = left + "s";
+      }, 300);
+
+      onValue(ref(db, "game/override"), (snap) => {
+        if (!snap.exists()) {
+          document.getElementById("overrideNote").textContent = "वर्तमान मोड: AUTO";
+          return;
+        }
+        const cfg = snap.val();
+        document.getElementById("resultMode").value = cfg.mode || "AUTO";
+        toggleNumInput();
+        if (cfg.number !== null && cfg.number !== undefined) {
+          document.getElementById("forcedNumber").value = cfg.number;
+        }
+        document.getElementById("overrideNote").textContent =
+          `वर्तमान मोड: ${cfg.mode}` + (cfg.mode === "MANUAL" ? ` (Number: ${cfg.number})` : "");
+      });
+
+      onValue(ref(db, "transactions"), (snap) => {
+        const tbody = document.getElementById("pendingTxBody");
+        if (!snap.exists()) {
+          tbody.innerHTML = `<tr><td colspan="5" style="color: var(--muted);">कोई पेंडिंग रिक्वेस्ट नहीं है</td></tr>`;
+          return;
+        }
+        const pending = Object.values(snap.val()).filter((t) => t.status === "PENDING").reverse();
+        if (pending.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="5" style="color: var(--muted);">कोई पेंडिंग रिक्वेस्ट नहीं है</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = pending.map((t) => {
+          const detailCol = t.type === "DEPOSIT"
+            ? `<a href="https://bscscan.com/tx/${t.detail}" target="_blank">🔍 ${t.detail.slice(0, 14)}...</a>`
+            : `<span style="font-family: monospace; font-size: 12px;">${t.detail}</span>`;
+
+          const copyBtn = t.type === "WITHDRAW"
+            ? `<button class="ghost" onclick="copyText('${t.detail}')">Copy Addr</button>`
+            : "";
+
+          return `
+            <tr>
+              <td><div>${t.email}</div><div style="font-size: 10px; color: var(--muted);">UID: ${t.uid}</div></td>
+              <td><b style="color: ${t.type === "DEPOSIT" ? "var(--green)" : "var(--bnb)"};">${t.type}</b></td>
+              <td style="font-weight: 800;">$${Number(t.amount).toFixed(2)}</td>
+              <td>${detailCol}</td>
+              <td style="display: flex; gap: 6px; flex-wrap: wrap;">
+                ${copyBtn}
+                <button class="approve" onclick="processTx('${t.id}', '${t.uid}', '${t.type}', ${t.amount}, 'APPROVED')">Approve</button>
+                <button class="danger" onclick="processTx('${t.id}', '${t.uid}', '${t.type}', ${t.amount}, 'REJECTED')">Reject</button>
+              </td>
+            </tr>
+          `;
+        }).join("");
+      }, (err) => {
+        showToast("Permission Denied: केवल Admin UID ही डेटा देख सकता है!");
+      });
+    }
+
+    window.toggleNumInput = () => {
+      const mode = document.getElementById("resultMode").value;
+      document.getElementById("forcedNumber").style.display = mode === "MANUAL" ? "inline-block" : "none";
+    };
+
+    window.saveOverride = async () => {
+      const mode = document.getElementById("resultMode").value;
+      const rawNum = document.getElementById("forcedNumber").value;
+      if (mode === "MANUAL" && (rawNum === "" || Number(rawNum) < 0 || Number(rawNum) > 9)) {
+        return showToast("कृपया 0 से 9 के बीच का सही नंबर डालें!");
+      }
+      await set(ref(db, "game/override"), {
+        mode,
+        number: mode === "MANUAL" ? Number(rawNum) : null,
+      });
+      showToast("रिजल्ट नियम सर्वर पर अपडेट हो गया!");
+    };
+
+    window.copyText = (txt) => {
+      navigator.clipboard.writeText(txt);
+      showToast("कॉपी हो गया: " + txt);
+    };
+
+    window.processTx = async (txId, uid, type, amount, decision) => {
+      await update(ref(db, `transactions/${txId}`), { status: decision, processedAt: Date.now() });
+      await update(ref(db, `userTransactions/${uid}/${txId}`), { status: decision });
+
+      if (type === "DEPOSIT" && decision === "APPROVED") {
+        await runTransaction(ref(db, `users/${uid}/balance`), (bal) => Number(((bal || 0) + Number(amount)).toFixed(2)));
+      } else if (type === "WITHDRAW" && decision === "REJECTED") {
+        await runTransaction(ref(db, `users/${uid}/balance`), (bal) => Number(((bal || 0) + Number(amount)).toFixed(2)));
+      }
+      showToast(`रिक्वेस्ट ${decision} कर दी गई है!`);
+    };
+
+    window.adjustUserBalance = async (sign) => {
+      const uid = document.getElementById("targetUid").value.trim();
+      const amt = Number(document.getElementById("adjAmount").value);
+      if (!uid || !amt || amt <= 0) return showToast("सही User UID और USDT राशि डालें!");
+      await runTransaction(ref(db, `users/${uid}/balance`), (bal) => Math.max(0, Number(((bal || 0) + sign * amt).toFixed(2))));
+      document.getElementById("adjAmount").value = "";
+      showToast("यूजर वॉलेट बैलेंस अपडेट हो गया!");
+    };
+  </script>
+</body>
+</html>
