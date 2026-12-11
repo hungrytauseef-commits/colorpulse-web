@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ColorPulse USDT — BEP20 Trading</title>
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --card: rgba(23, 31, 50, 0.92);
+      --border: rgba(255, 255, 255, 0.08);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --green: #10b981;
+      --violet: #8b5cf6;
+      --red: #ef4444;
+      --bnb: #f3ba2f;
+      --accent: #38bdf8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); max-width: 480px; margin: 0 auto; padding: 14px; padding-bottom: 84px; }
+    .glass { background: var(--card); backdrop-filter: blur(12px); border: 1px solid var(--border); border-radius: 16px; padding: 16px; margin-bottom: 14px; }
+    .row { display: flex; justify-content: space-between; align-items: center; }
+    .label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+    .wallet-amt { font-size: 26px; font-weight: 800; color: #fff; margin-top: 2px; }
+    .chain-badge { background: rgba(243, 186, 47, 0.15); color: var(--bnb); border: 1px solid rgba(243, 186, 47, 0.35); padding: 3px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; }
+
+    input { width: 100%; background: #0f172a; border: 1px solid #334155; color: #fff; padding: 12px; border-radius: 10px; margin-top: 8px; font-size: 14px; }
+    .btn { width: 100%; border: none; padding: 12px; border-radius: 10px; font-weight: 700; font-size: 14px; cursor: pointer; margin-top: 10px; color: #fff; }
+    .btn-primary { background: linear-gradient(135deg, #0284c7, #38bdf8); color: #090d16; }
+    .btn-bnb { background: linear-gradient(135deg, #d97706, #f3ba2f); color: #090d16; }
+    .btn-green { background: linear-gradient(135deg, #059669, #10b981); }
+    .btn-violet { background: linear-gradient(135deg, #7c3aed, #8b5cf6); }
+    .btn-red { background: linear-gradient(135deg, #dc2626, #ef4444); }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .timer-digits { display: flex; gap: 4px; font-size: 22px; font-weight: 800; }
+    .digit { background: #1e293b; padding: 6px 9px; border-radius: 8px; border: 1px solid var(--border); color: var(--accent); }
+    .locked .digit { color: var(--red); border-color: rgba(239,68,68,0.4); }
+    .color-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; }
+    .num-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; background: rgba(15, 23, 42, 0.6); padding: 10px; border-radius: 12px; }
+    .btn-num { aspect-ratio: 1; border-radius: 50%; border: 2px solid transparent; font-weight: 800; font-size: 16px; color: #fff; cursor: pointer; background: #1e293b; }
+    .n-green { border-color: var(--green); color: var(--green); }
+    .n-red { border-color: var(--red); color: var(--red); }
+    .n-gv { background: linear-gradient(135deg, var(--green) 50%, var(--violet) 50%); }
+    .n-rv { background: linear-gradient(135deg, var(--red) 50%, var(--violet) 50%); }
+
+    .qr-wrap { background: #fff; padding: 10px; border-radius: 12px; width: 160px; height: 160px; margin: 12px auto 6px; display: flex; align-items: center; justify-content: center; }
+    .qr-wrap img { width: 140px; height: 140px; }
+    .addr-box { background: #0f172a; padding: 11px; border-radius: 10px; border: 1px dashed var(--bnb); margin: 8px 0; word-break: break-all; font-family: monospace; font-size: 12px; color: var(--bnb); text-align: center; }
+
+    .bottom-nav { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 480px; background: #131b2e; border-top: 1px solid var(--border); display: flex; justify-content: space-around; padding: 10px 0; z-index: 40; }
+    .nav-item { background: none; border: none; color: var(--muted); font-size: 12px; font-weight: 700; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+    .nav-item.active { color: var(--bnb); }
+    .view-section { display: none; }
+    .view-section.active { display: block; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 8px; }
+    th { text-align: left; color: var(--muted); padding: 8px 4px; border-bottom: 1px solid var(--border); }
+    td { padding: 9px 4px; border-bottom: 1px solid rgba(255,255,255,0.04); }
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.75); display: none; align-items: flex-end; justify-content: center; z-index: 50; }
+    .modal-backdrop.open { display: flex; }
+    .modal-sheet { background: #161f33; width: 100%; max-width: 480px; border-radius: 20px 20px 0 0; padding: 20px; border-top: 1px solid var(--border); }
+    .chip-row { display: flex; gap: 8px; margin: 12px 0; }
+    .chip { flex: 1; padding: 10px; background: #1e293b; border: 1px solid var(--border); color: #fff; border-radius: 8px; font-weight: 700; cursor: pointer; }
+    .chip.active { background: var(--bnb); color: #0b0f19; }
+    .toast { position: fixed; top: 16px; left: 50%; transform: translateX(-50%); background: #1e293b; border: 1px solid var(--bnb); padding: 10px 18px; border-radius: 99px; font-size: 13px; font-weight: 600; display: none; z-index: 100; max-width: 92%; text-align: center; }
+  </style>
+</head>
+<body>
+
+  <div id="toast" class="toast"></div>
+
+  <!-- EMAIL LOGIN / REGISTER SCREEN -->
+  <div id="authScreen" class="glass" style="margin-top: 36px;">
+    <div class="row" style="margin-bottom: 6px;">
+      <h2>ColorPulse USDT</h2>
+      <span class="chain-badge">BNB Chain (BEP20)</span>
+    </div>
+    <p style="font-size: 13px; color: var(--muted); margin-bottom: 14px;">अपने ईमेल और पासवर्ड से लॉगिन या नया अकाउंट बनाएं</p>
+    
+    <input type="email" id="authEmail" placeholder="ईमेल डालें (उदा. trader@gmail.com)" />
+    <input type="password" id="authPass" placeholder="पासवर्ड (कम से कम 6 अंक)" />
+    <input type="text" id="authRef" placeholder="रेफरल कोड (केवल नए अकाउंट के लिए / Optional)" />
+    
+    <button class="btn btn-bnb" onclick="handleAuth('login')">ईमेल से लॉगिन करें (Login)</button>
+    <button class="btn" style="background:#1e293b;" onclick="handleAuth('signup')">नया अकाउंट बनाएं (+2 USDT Bonus)</button>
+    <div style="text-align: right; margin-top: 10px;">
+      <button onclick="resetPassword()" style="background:none; border:none; color:var(--accent); font-size:12px; cursor:pointer;">पासवर्ड भूल गए? (Reset Password)</button>
+    </div>
+  </div>
+
+  <!-- MAIN APP -->
+  <div id="appContainer" style="display:none;">
+    
+    <!-- Wallet Header -->
+    <div class="glass row">
+      <div>
+        <div class="label">USDT बैलेंस (BEP20)</div>
+        <div class="wallet-amt">$<span id="balance">0.00</span> <span style="font-size:13px; color:var(--bnb);">USDT</span></div>
+      </div>
+      <div style="text-align: right;">
+        <span class="chain-badge">BSC • BEP20</span>
+        <div style="font-size: 11px; color: var(--accent); margin-top: 6px;" id="myRefCode">CODE: ---</div>
+        <button onclick="logoutUser()" style="background:none; border:none; color:var(--red); font-size:11px; margin-top:2px; cursor:pointer;">लॉगआउट</button>
+      </div>
+    </div>
+
+    <!-- TAB 1: TRADE -->
+    <div id="tab-trade" class="view-section active">
+      <div class="glass row" id="timerCard">
+        <div>
+          <div class="label">पीरियड नंबर</div>
+          <div style="font-size: 17px; font-weight: 700; margin-top: 4px;" id="periodId">लोड हो रहा है...</div>
+        </div>
+        <div style="text-align: right;">
+          <div class="label" id="statusLabel">शेष समय</div>
+          <div class="timer-digits" style="margin-top: 4px;">
+            <span class="digit">0</span><span class="digit">0</span>:<span class="digit" id="secTens">0</span><span class="digit" id="secOnes">0</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="glass">
+        <div class="label">रंग चुनें (1.96x / 4.41x रिटर्न • Max 100 USDT)</div>
+        <div class="color-grid">
+          <button class="btn btn-green bet-trigger" data-type="color" data-val="GREEN">Green</button>
+          <button class="btn btn-violet bet-trigger" data-type="color" data-val="VIOLET">Violet</button>
+          <button class="btn btn-red bet-trigger" data-type="color" data-val="RED">Red</button>
+        </div>
+
+        <div class="label" style="margin-bottom: 8px;">सटीक नंबर चुनें (8.82x रिटर्न)</div>
+        <div class="num-grid" id="numGrid"></div>
+      </div>
+
+      <div class="glass">
+        <div class="label">मेरे हालिया ट्रेड</div>
+        <table>
+          <thead><tr><th>पीरियड</th><th>चयन</th><th>USDT</th><th>स्टेटस</th></tr></thead>
+          <tbody id="myBetsBody"><tr><td colspan="4" style="color:var(--muted)">अभी कोई ट्रेड नहीं</td></tr></tbody>
+        </table>
+      </div>
+
+      <div class="glass">
+        <div class="label">पिछले परिणाम</div>
+        <table>
+          <thead><tr><th>पीरियड</th><th>नंबर</th><th>रंग</th></tr></thead>
+          <tbody id="historyBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- TAB 2: USDT BEP20 WALLET -->
+    <div id="tab-wallet" class="view-section">
+      <!-- Deposit Section -->
+      <div class="glass">
+        <div class="row">
+          <h3>USDT डिपॉजिट करें</h3>
+          <span class="chain-badge">केवल BEP20 (BSC)</span>
+        </div>
+        <p style="font-size: 12px; color: var(--muted); margin-top: 6px;">
+          QR स्कैन करें या एड्रेस कॉपी करके केवल <b>USDT (BNB Smart Chain / BEP20)</b> भेजें।
+        </p>
+
+        <div class="qr-wrap">
+          <img id="bep20QrImg" alt="BEP20 QR Code" />
+        </div>
+        <div class="addr-box" id="adminBep20Addr">0xYourAdminBEP20WalletAddressHere00000000</div>
+        <button class="btn" style="background:#1e293b; margin-top:0; font-size:12px;" onclick="copyDepositAddr()">📋 BEP20 एड्रेस कॉपी करें</button>
+
+        <input type="number" step="0.01" id="depAmount" placeholder="भेजी गई USDT राशि (न्यूनतम 5 USDT)" />
+        <input type="text" id="depTxHash" placeholder="Transaction Hash / TxID पेस्ट करें (0x...)" />
+        <button class="btn btn-bnb" onclick="submitUsdtTx('DEPOSIT')">डिपॉजिट कन्फर्म करें</button>
+      </div>
+
+      <!-- Withdraw Section -->
+      <div class="glass">
+        <div class="row">
+          <h3>USDT निकालें (Withdraw)</h3>
+          <span class="chain-badge">BEP20 Network</span>
+        </div>
+        <p style="font-size: 12px; color: var(--muted); margin-top: 6px;">न्यूनतम विड्रॉल: <b>10 USDT</b></p>
+        <input type="number" step="0.01" id="wdAmount" placeholder="निकालने की राशि (USDT)" />
+        <input type="text" id="wdAddress" placeholder="आपका BEP20 वॉलेट एड्रेस (0x...)" />
+        <button class="btn btn-primary" onclick="submitUsdtTx('WITHDRAW')">विड्रॉल रिक्वेस्ट भेजें</button>
+      </div>
+
+      <!-- Transaction History -->
+      <div class="glass">
+        <div class="label">USDT ट्रांजेक्शन हिस्ट्री</div>
+        <table>
+          <thead><tr><th>प्रकार</th><th>USDT</th><th>TxHash / Wallet</th><th>स्टेटस</th></tr></thead>
+          <tbody id="txHistoryBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- TAB 3: REFER -->
+    <div id="tab-refer" class="view-section">
+      <div class="glass" style="text-align: center;">
+        <h3>रेफर करें और USDT कमाएं</h3>
+        <p style="font-size: 13px; color: var(--muted); margin: 8px 0;">आपके रेफरल कोड से जुड़ने वाले यूजर के हर ट्रेड पर <b>2% USDT कमीशन</b> तुरंत आपके वॉलेट में जुड़ेगा।</p>
+        <div style="background:#0f172a; padding:14px; border-radius:12px; border:1px dashed var(--bnb); margin:12px 0;">
+          <div class="label">आपका रेफरल कोड</div>
+          <div style="font-size:24px; font-weight:800; color:var(--bnb); margin-top:4px;" id="referBigCode">---</div>
+        </div>
+        <button class="btn btn-bnb" onclick="copyRefCode()">रेफरल कोड कॉपी करें</button>
+        <div style="margin-top: 14px; font-size: 14px;">कुल रेफरल कमाई: <b style="color:var(--green);">$<span id="refEarnings">0.00</span> USDT</b></div>
+      </div>
+    </div>
+
+    <!-- Bottom Nav -->
+    <div class="bottom-nav">
+      <button class="nav-item active" onclick="switchTab('trade', this)">🎮 ट्रेड</button>
+      <button class="nav-item" onclick="switchTab('wallet', this)">🪙 USDT वॉलेट</button>
+      <button class="nav-item" onclick="switchTab('refer', this)">🎁 रेफर</button>
+    </div>
+  </div>
+
+  <!-- Bet Modal -->
+  <div class="modal-backdrop" id="betModal">
+    <div class="modal-sheet">
+      <div class="row">
+        <h3 id="modalTitle">Join Green</h3>
+        <button onclick="closeModal()" style="background:none;border:none;color:var(--muted);font-size:20px;">✕</button>
+      </div>
+      <div class="chip-row">
+        <button class="chip active" onclick="setAmount(1, this)">1 USDT</button>
+        <button class="chip" onclick="setAmount(5, this)">5 USDT</button>
+        <button class="chip" onclick="setAmount(10, this)">10 USDT</button>
+        <button class="chip" onclick="setAmount(50, this)">50 USDT</button>
+      </div>
+      <div class="row" style="margin: 14px 0; font-size: 14px;">
+        <span style="color:var(--muted)">गुणा करें (Max 100 USDT):</span>
+        <div>
+          <button class="chip" style="padding:4px 10px;" onclick="setMult(1)">1x</button>
+          <button class="chip" style="padding:4px 10px;" onclick="setMult(2)">2x</button>
+          <button class="chip" style="padding:4px 10px;" onclick="setMult(5)">5x</button>
+        </div>
+      </div>
+      <button class="btn btn-green" onclick="submitBet()">ट्रेड कन्फर्म करें — <span id="totalCost">1</span> USDT</button>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
+    import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
+    import { getDatabase, ref, onValue, set, get, push, runTransaction, query, limitToLast } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-database.js";
+
+    // TODO: अपना Firebase Config यहाँ डालें
+    // For Firebase JS SDK v7.20.0 and later, measurementId is optional
+const firebaseConfig = {
+  apiKey: "AIzaSyDfk_bvFKQT7xfZFwp4HCGzfDofgRqZgo0",
+  authDomain: "hungry-7ad80.firebaseapp.com",
+  databaseURL: "https://hungry-7ad80-default-rtdb.firebaseio.com",
+  projectId: "hungry-7ad80",
+  storageBucket: "hungry-7ad80.firebasestorage.app",
+  messagingSenderId: "928870811052",
+  appId: "1:928870811052:web:c9caa75931bada2dcc6609",
+  measurementId: "G-G94XXQ7RB7"
+};
+
+    // अपना रिसीविंग BEP20 (BNB Smart Chain) वॉलेट एड्रेस यहाँ डालें
+    const ADMIN_BEP20_WALLET = "0x55A25Af5CEc4B7a50c3177eCF83227169C72e0B3";
+    const MAX_BET_PER_ROUND = 100;
+
+    document.getElementById("adminBep20Addr").textContent = ADMIN_BEP20_WALLET;
+    document.getElementById("bep20QrImg").src = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(ADMIN_BEP20_WALLET)}`;
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getDatabase(app);
+
+    let currentUser = null, userData = null, activePeriod = null, roundEndTime = 0, isLocked = false;
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.style.display = "block";
+      setTimeout(() => t.style.display = "none", 2800);
+    }
+
+    function isValidBep20Address(addr) {
+      return /^0x[a-fA-F0-9]{40}$/.test(addr);
+    }
+
+    function isValidTxHash(hash) {
+      return /^0x[a-fA-F0-9]{64}$/.test(hash);
+    }
+
+    // Email Auth
+    window.handleAuth = async (mode) => {
+      const email = document.getElementById("authEmail").value.trim();
+      const pass = document.getElementById("authPass").value.trim();
+      const refInput = document.getElementById("authRef").value.trim().toUpperCase();
+      if (!email || pass.length < 6) return showToast("सही ईमेल और कम से कम 6 अंकों का पासवर्ड डालें");
+
+      try {
+        if (mode === "login") {
+          await signInWithEmailAndPassword(auth, email, pass);
+          showToast("लॉगिन सफल!");
+        } else {
+          const cred = await createUserWithEmailAndPassword(auth, email, pass);
+          const myCode = "REF" + cred.user.uid.slice(0, 5).toUpperCase();
+          await set(ref(db, `users/${cred.user.uid}`), {
+            email,
+            balance: 2.00,
+            refCode: myCode,
+            referredBy: refInput || null,
+            refEarnings: 0,
+            createdAt: Date.now()
+          });
+          await set(ref(db, `refCodes/${myCode}`), cred.user.uid);
+          showToast("नया अकाउंट बन गया! 2 USDT बोनस मिला।");
+        }
+      } catch (err) {
+        showToast(err.message);
+      }
+    };
+
+    window.resetPassword = async () => {
+      const email = document.getElementById("authEmail").value.trim();
+      if (!email) return showToast("पहले ऊपर अपना ईमेल डालें!");
+      try {
+        await sendPasswordResetEmail(auth, email);
+        showToast("पासवर्ड रीसेट लिंक आपके ईमेल पर भेज दिया गया है!");
+      } catch (err) {
+        showToast(err.message);
+      }
+    };
+
+    window.logoutUser = () => signOut(auth);
+
+    onAuthStateChanged(auth, (user) => {
+      if (user) {
+        currentUser = user;
+        document.getElementById("authScreen").style.display = "none";
+        document.getElementById("appContainer").style.display = "block";
+        initUserListeners(user.uid);
+      } else {
+        currentUser = null;
+        document.getElementById("authScreen").style.display = "block";
+        document.getElementById("appContainer").style.display = "none";
+      }
+    });
+
+    function initUserListeners(uid) {
+      onValue(ref(db, `users/${uid}`), (snap) => {
+        if (!snap.exists()) return;
+        userData = snap.val();
+        document.getElementById("balance").textContent = Number(userData.balance || 0).toFixed(2);
+        document.getElementById("myRefCode").textContent = "CODE: " + userData.refCode;
+        document.getElementById("referBigCode").textContent = userData.refCode;
+        document.getElementById("refEarnings").textContent = Number(userData.refEarnings || 0).toFixed(2);
+      });
+
+      onValue(query(ref(db, `userBets/${uid}`), limitToLast(10)), (snap) => {
+        const tbody = document.getElementById("myBetsBody");
+        if (!snap.exists()) return;
+        const rows = Object.values(snap.val()).reverse();
+        tbody.innerHTML = rows.map(b => `
+          <tr>
+            <td>${b.periodId.slice(-4)}</td>
+            <td><b>${b.val}</b></td>
+            <td>$${b.amount}</td>
+            <td style="color:${b.status === 'WIN' ? '#10b981' : b.status === 'LOSS' ? '#ef4444' : '#38bdf8'}">
+              ${b.status === 'WIN' ? '+$' + b.payout : b.status}
+            </td>
+          </tr>
+        `).join("");
+      });
+
+      onValue(query(ref(db, `userTransactions/${uid}`), limitToLast(10)), (snap) => {
+        const tbody = document.getElementById("txHistoryBody");
+        if (!snap.exists()) return;
+        const rows = Object.values(snap.val()).reverse();
+        tbody.innerHTML = rows.map(t => `
+          <tr>
+            <td>${t.type}</td>
+            <td>$${t.amount}</td>
+            <td style="font-size:11px; color:var(--muted)">${t.detail.slice(0, 14)}...</td>
+            <td style="color:${t.status === 'APPROVED' ? '#10b981' : t.status === 'REJECTED' ? '#ef4444' : '#f3ba2f'}">${t.status}</td>
+          </tr>
+        `).join("");
+      });
+    }
+
+    // Numbers & Timer
+    const numColors = ["n-rv", "n-green", "n-red", "n-green", "n-red", "n-gv", "n-red", "n-green", "n-red", "n-green"];
+    const numGrid = document.getElementById("numGrid");
+    for (let i = 0; i <= 9; i++) {
+      const btn = document.createElement("button");
+      btn.className = `btn-num ${numColors[i]} bet-trigger`;
+      btn.textContent = i;
+      btn.dataset.type = "number";
+      btn.dataset.val = String(i);
+      numGrid.appendChild(btn);
+    }
+
+    onValue(ref(db, "game/current"), (snap) => {
+      if (!snap.exists()) return;
+      activePeriod = snap.val().periodId;
+      roundEndTime = snap.val().endTime;
+      document.getElementById("periodId").textContent = activePeriod;
+    });
+
+    setInterval(() => {
+      if (!roundEndTime) return;
+      const left = Math.max(0, Math.ceil((roundEndTime - Date.now()) / 1000));
+      document.getElementById("secTens").textContent = Math.floor(left / 10);
+      document.getElementById("secOnes").textContent = left % 10;
+      isLocked = left <= 5;
+      document.getElementById("timerCard").classList.toggle("locked", isLocked);
+      document.getElementById("statusLabel").textContent = isLocked ? "लॉक (रिजल्ट)" : "शेष समय";
+      document.querySelectorAll(".bet-trigger").forEach(b => b.disabled = isLocked);
+      if (isLocked) closeModal();
+    }, 250);
+
+    // Betting Logic with Max 100 USDT Limit
+    let selectedPick = { type: "color", val: "GREEN" };
+    let baseAmt = 1, mult = 1;
+
+    document.addEventListener("click", (e) => {
+      const btn = e.target.closest(".bet-trigger");
+      if (!btn || isLocked) return;
+      selectedPick = { type: btn.dataset.type, val: btn.dataset.val };
+      document.getElementById("modalTitle").textContent = `Join ${selectedPick.val}`;
+      document.getElementById("totalCost").textContent = baseAmt * mult;
+      document.getElementById("betModal").classList.add("open");
+    });
+
+    window.closeModal = () => document.getElementById("betModal").classList.remove("open");
+    window.setAmount = (amt, el) => {
+      baseAmt = amt;
+      document.querySelectorAll(".chip-row .chip").forEach(c => c.classList.remove("active"));
+      el.classList.add("active");
+      document.getElementById("totalCost").textContent = baseAmt * mult;
+    };
+    window.setMult = (m) => { mult = m; document.getElementById("totalCost").textContent = baseAmt * mult; };
+
+    window.submitBet = async () => {
+      const total = Number((baseAmt * mult).toFixed(2));
+      if (!activePeriod || isLocked) return showToast("राउंड लॉक हो चुका है!");
+      if (total > MAX_BET_PER_ROUND) return showToast(`एक बार में अधिकतम ${MAX_BET_PER_ROUND} USDT ही लगा सकते हैं!`);
+      if (!userData || total > userData.balance) return showToast("पर्याप्त USDT बैलेंस नहीं है!");
+
+      const roundBetsSnap = await get(ref(db, `bets/${activePeriod}`));
+      let userRoundTotal = 0;
+      if (roundBetsSnap.exists()) {
+        Object.values(roundBetsSnap.val()).forEach((b) => {
+          if (b.uid === currentUser.uid) userRoundTotal += Number(b.amount || 0);
+        });
+      }
+
+      if (userRoundTotal + total > MAX_BET_PER_ROUND) {
+        const remaining = Math.max(0, MAX_BET_PER_ROUND - userRoundTotal);
+        return showToast(`इस राउंड की सीमा 100 USDT है! आप केवल ${remaining.toFixed(2)} USDT और लगा सकते हैं।`);
+      }
+
+      closeModal();
+      const tx = await runTransaction(ref(db, `users/${currentUser.uid}/balance`), (bal) => {
+        if (bal === null || bal < total) return;
+        return Number((bal - total).toFixed(2));
+      });
+      if (!tx.committed) return showToast("ट्रांजेक्शन विफल!");
+
+      const betRef = push(ref(db, `bets/${activePeriod}`));
+      const betObj = { uid: currentUser.uid, type: selectedPick.type, val: selectedPick.val, amount: total, status: "PENDING", payout: 0, ts: Date.now() };
+      await set(betRef, betObj);
+      await set(ref(db, `userBets/${currentUser.uid}/${betRef.key}`), { periodId: activePeriod, ...betObj });
+
+      if (userData.referredBy) {
+        const refUidSnap = await get(ref(db, `refCodes/${userData.referredBy}`));
+        if (refUidSnap.exists()) {
+          const uplineUid = refUidSnap.val();
+          const comm = Number((total * 0.02).toFixed(2));
+          await runTransaction(ref(db, `users/${uplineUid}/balance`), (b) => Number(((b || 0) + comm).toFixed(2)));
+          await runTransaction(ref(db, `users/${uplineUid}/refEarnings`), (e) => Number(((e || 0) + comm).toFixed(2)));
+        }
+      }
+      showToast(`${total} USDT का ट्रेड सफल रहा!`);
+    };
+
+    // USDT BEP20 Deposit & Withdraw
+    window.submitUsdtTx = async (type) => {
+      if (type === "DEPOSIT") {
+        const amount = Number(document.getElementById("depAmount").value);
+        const txHash = document.getElementById("depTxHash").value.trim().toLowerCase();
+
+        if (amount < 5) return showToast("न्यूनतम डिपॉजिट 5 USDT है");
+        if (!isValidTxHash(txHash)) return showToast("गलत TxHash! 0x से शुरू होने वाला 66-अक्षरों का BSC TxHash डालें");
+
+        const usedSnap = await get(ref(db, `usedTxHashes/${txHash}`));
+        if (usedSnap.exists()) return showToast("यह TxHash पहले ही इस्तेमाल किया जा चुका है!");
+
+        await set(ref(db, `usedTxHashes/${txHash}`), currentUser.uid);
+
+        const txRef = push(ref(db, "transactions"));
+        const payload = {
+          id: txRef.key,
+          uid: currentUser.uid,
+          email: userData.email,
+          type: "DEPOSIT",
+          network: "BSC_BEP20",
+          amount,
+          detail: txHash,
+          status: "PENDING",
+          ts: Date.now()
+        };
+        await set(txRef, payload);
+        await set(ref(db, `userTransactions/${currentUser.uid}/${txRef.key}`), payload);
+        document.getElementById("depAmount").value = "";
+        document.getElementById("depTxHash").value = "";
+        showToast("डिपॉजिट रिक्वेस्ट सबमिट! सर्वर 10 सेकंड में ऑटो-वेरिफाई करेगा।");
+      } else {
+        const amount = Number(document.getElementById("wdAmount").value);
+        const walletAddr = document.getElementById("wdAddress").value.trim();
+
+        if (amount < 10) return showToast("न्यूनतम विड्रॉल 10 USDT है");
+        if (!isValidBep20Address(walletAddr)) return showToast("गलत BEP20 एड्रेस! 0x से शुरू होने वाला 42-अक्षरों का एड्रेस डालें");
+        if (amount > userData.balance) return showToast("वॉलेट में पर्याप्त USDT नहीं है!");
+
+        const ded = await runTransaction(ref(db, `users/${currentUser.uid}/balance`), (bal) => {
+          if (bal === null || bal < amount) return;
+          return Number((bal - amount).toFixed(2));
+        });
+        if (!ded.committed) return showToast("बैलेंस कम है!");
+
+        const txRef = push(ref(db, "transactions"));
+        const payload = {
+          id: txRef.key,
+          uid: currentUser.uid,
+          email: userData.email,
+          type: "WITHDRAW",
+          network: "BSC_BEP20",
+          amount,
+          detail: walletAddr,
+          status: "PENDING",
+          ts: Date.now()
+        };
+        await set(txRef, payload);
+        await set(ref(db, `userTransactions/${currentUser.uid}/${txRef.key}`), payload);
+        document.getElementById("wdAmount").value = "";
+        showToast("USDT विड्रॉल रिक्वेस्ट सबमिट हो गई है!");
+      }
+    };
+
+    onValue(query(ref(db, "history"), limitToLast(10)), (snap) => {
+      if (!snap.exists()) return;
+      const rows = Object.values(snap.val()).reverse();
+      document.getElementById("historyBody").innerHTML = rows.map(h => `
+        <tr><td>${h.periodId}</td><td><b>${h.number}</b></td><td>${h.colors.join(" + ")}</td></tr>
+      `).join("");
+    });
+
+    window.switchTab = (tabName, btn) => {
+      document.querySelectorAll(".view-section").forEach(el => el.classList.remove("active"));
+      document.querySelectorAll(".nav-item").forEach(el => el.classList.remove("active"));
+      document.getElementById("tab-" + tabName).classList.add("active");
+      btn.classList.add("active");
+    };
+
+    window.copyDepositAddr = () => {
+      navigator.clipboard.writeText(ADMIN_BEP20_WALLET);
+      showToast("BEP20 एड्रेस कॉपी हो गया!");
+    };
+
+    window.copyRefCode = () => {
+      navigator.clipboard.writeText(userData.refCode);
+      showToast("रेफरल कोड कॉपी हो गया: " + userData.refCode);
+    };
+  </script>
+</body>
+</html>
